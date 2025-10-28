@@ -1,0 +1,41 @@
+<section class="form-section">
+  <h2>Sign Up</h2>
+  <form>
+    <div class="form-group">
+      <label for="username">Username</label>
+      <input type="text" id="username" placeholder="Enter your username" required>
+    </div>
+    <div class="form-group">
+      <label for="email">Email</label>
+      <input type="email" id="email" placeholder="Enter your email" required>
+    </div>
+    <div class="form-group">
+      <label for="password">Password</label>
+      <input type="password" id="password" placeholder="Enter your password" required>
+    </div>
+    <div class="form-group">
+      <label for="dob">Date of Birth</label>
+      <input type="date" id="dob" name="dob" required max="2007-10-27">
+      <small>You must be at least 18 years old.</small>
+    </div>
+    <div class="form-group">
+      <label for="game">How did you find out about us?</label>
+      <select id="game">
+        <option value="">Select an option</option>
+        <option value="social">Social Media</option>
+        <option value="friend">Friend(s)</option>
+        <option value="ad">Advertisement</option>
+        <option value="random">Random</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="bio">Optional survey</label>
+      <textarea id="bio" rows="4" placeholder="What kind of games do you enjoy?"></textarea>
+    </div>
+    <button type="submit" class="submit-btn">Submit</button>
+  </form>
+  <p class="link">
+    Already have an account? 
+    <a href="#form">Click here to log in</a>
+  </p>
+</section>

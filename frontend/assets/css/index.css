@@ -1,0 +1,315 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Inder', sans-serif;
+  line-height: 1.5;
+  background-color: #fff;
+  color: #000;
+  transition: background-color 0.3s, color 0.3s;
+}
+
+.rectangle-parent {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 2rem;
+  background-color: #000;
+  color: #fff;
+  position: sticky;
+  top: 0;
+  z-index: 99;
+  box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+  transition: background-color 0.3s;
+}
+
+.rectangle-parent .wildcard {
+  font-family: 'Holtwood One SC', serif;
+  font-size: 1.5rem;
+  letter-spacing: 1px;
+}
+
+.rectangle-parent img {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+  transition: transform 0.3s;
+}
+
+.rectangle-parent img:hover {
+  transform: scale(1.1);
+}
+
+.nav-links {
+  display: flex;
+  gap: 1.5rem;
+}
+
+.nav-links a {
+  color: #fff;
+  text-decoration: none;
+  font-weight: 500;
+  transition: color 0.3s;
+}
+
+.nav-links a:hover {
+  color: #f39c12;
+}
+
+.frame-parent {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1rem;
+  padding: 2rem;
+  background-color: #111;
+  color: #fff;
+  transition: background-color 0.3s;
+}
+
+.frame-icon, .frame-item {
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  transition: transform 0.3s, box-shadow 0.3s;
+}
+
+.frame-icon:hover, .frame-item:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 8px 16px rgba(0,0,0,0.5);
+}
+
+.rectangle-group {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1rem;
+  width: 100%;
+}
+
+.parent-frame, .blackjack-frame, .baccarat-wrapper {
+  background-color: #222;
+  border: 2px solid #444;
+  border-radius: 12px;
+  padding: 1rem;
+  flex: 1 1 220px;
+  min-width: 160px;
+  text-align: center;
+  transition: transform 0.3s, box-shadow 0.3s;
+}
+
+.parent-frame:hover, .blackjack-frame:hover, .baccarat-wrapper:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 8px 20px rgba(0,0,0,0.6);
+}
+
+.parent-frame .poker, .blackjack-frame .blackjack, .baccarat-wrapper .baccarat {
+  font-size: 1.3rem;
+  font-weight: bold;
+}
+
+.rectangle-container {
+  background-color: #111;
+  color: #fff;
+  padding: 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+.top-text {
+  font-size: 1.5rem;
+  font-weight: bold;
+  margin-bottom: 1rem;
+}
+
+.winners-of-the-day-parent {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  justify-content: space-between;
+}
+
+.user-list, .user-frames, .users-parent {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  flex: 1 1 150px;
+}
+
+.user-list div, .user-frames div, .users-parent div {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.5rem 0.8rem;
+  background-color: #222;
+  border-radius: 8px;
+  transition: background-color 0.3s;
+}
+
+.user-list div:hover,
+.user-frames div:hover,
+.users-parent div:hover {
+  background-color: #333;
+}
+
+footer {
+  display: flex;
+  justify-content: center;    
+  align-items: center;   
+  text-align: center;
+  padding: 1rem;
+  background-color: #000;
+  color: #fff;
+  flex-direction: column; 
+  gap: 0.5rem;
+}
+
+.games-title {
+  font-family: 'Holtwood One SC', serif;
+  font-size: 2rem;         
+  font-weight: bold;
+  color: #fff;
+  text-align: center;
+  margin-bottom: 1.5rem;    
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+
+.games-title::after {
+  content: '';
+  display: block;
+  width: 80px;
+  height: 3px;
+  background: #f39c12;
+  margin: 0.5rem auto 0;
+  border-radius: 2px;
+}
+
+.top-chart {
+  font-family: 'Holtwood One SC', serif;
+  font-size: 2rem;
+  text-align: center;
+  color: #fff;
+  margin-bottom: 1rem;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  position: relative;
+}
+
+.top-chart::after {
+  content: '';
+  display: block;
+  width: 100px;
+  height: 3px;
+  background: #f39c12;
+  margin: 0.5rem auto 0;
+  border-radius: 2px;
+}
+
+.chart-btn {
+  background: #222;
+  color: #fff;
+  border: none;
+  padding: 0.5rem 1rem;
+  margin-right: 1rem;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.3s;
+}
+    
+.chart-btn.active, .chart-btn:hover {
+  background: #f39c12;
+  color: #000;
+}
+
+.leaderboard {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+  margin-top: 1rem;
+}
+  
+.leaderboard-card {
+  background: #111;
+  border-radius: 12px;
+  padding: 1rem 1.5rem;
+  text-align: center;
+  color: #fff;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+  transition: transform 0.3s, box-shadow 0.3s;
+}
+
+.leaderboard-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 10px 25px rgba(0,0,0,0.7);
+}
+
+.position {
+  font-size: 1.5rem;
+  font-weight: bold;
+  color: #f39c12;
+  margin-bottom: 0.5rem;
+}
+
+.user {
+  font-size: 1.1rem;
+  margin-bottom: 0.3rem;
+}
+
+.game {
+  font-size: 0.9rem;
+  color: #ccc;
+}
+
+@media screen and (max-width: 1024px) {
+  .parent-frame, .blackjack-frame, .baccarat-wrapper {
+    flex: 1 1 200px;
+  }
+  .leaderboard {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+}
+  
+@media screen and (max-width: 768px) {
+  .rectangle-parent {
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .frame-parent, .rectangle-group {
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .winners-of-the-day-parent {
+    flex-direction: column;
+  }
+
+  .footer {
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+  }
+}
+
+@media screen and (max-width: 600px) {
+  .leaderboard {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media screen and (max-width: 480px) {
+  .wildcard {
+    font-size: 1.2rem;
+  }
+  .parent-frame, .blackjack-frame, .baccarat-wrapper {
+    flex: 1 1 100%;
+    min-width: 100%;
+  }
+}
