@@ -12,6 +12,16 @@ class MessageService
 
     public function send($senderId, $receiverId, $content)
     {
+        if (empty($content)) {
+            throw new Exception('Message content cannot be empty');
+        }
+        if (strlen($content) > 1000) {
+            throw new Exception('Message too long (max 1000 characters)');
+        }
+        if ($senderId == $receiverId) {
+            throw new Exception('Cannot send message to yourself');
+        }
+
         return $this->messageDao->send($senderId, $receiverId, $content);
     }
 
@@ -27,6 +37,10 @@ class MessageService
 
     public function updateMessage($messageId, $newContent)
     {
+        if (empty($newContent)) {
+            throw new Exception('Message content cannot be empty');
+        }
+
         return $this->messageDao->updateMessage($messageId, $newContent);
     }
 

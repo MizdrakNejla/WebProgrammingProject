@@ -12,6 +12,14 @@ class TransactionService
 
     public function record($userId, $gameId, $amount, $type, $referenceId = null)
     {
+        $validTypes = ['deposit', 'withdrawal', 'bet', 'win'];
+        if (!in_array($type, $validTypes)) {
+            throw new Exception('Invalid transaction type');
+        }
+        if ($amount <= 0) {
+            throw new Exception('Amount must be positive');
+        }
+
         return $this->transactionDao->record($userId, $gameId, $amount, $type, $referenceId);
     }
 

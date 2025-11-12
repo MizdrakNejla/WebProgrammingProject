@@ -12,7 +12,26 @@ class UserService
 
     public function createUser($username, $email, $password)
     {
+        if (empty($username) || empty($email) || empty($password)) {
+            throw new Exception('All fields are required');
+        }
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            throw new Exception('Invalid email format');
+        }
+        if (strlen($password) < 6) {
+            throw new Exception('Password must be at least 6 characters');
+        }
+
         return $this->userDao->createUser($username, $email, $password);
+    }
+
+    public function updateBalance($userId, $newBalance)
+    {
+        if ($newBalance < 0) {
+            throw new Exception('Balance cannot be negative');
+        }
+
+        return $this->userDao->updateBalance($userId, $newBalance);
     }
 
     public function getAll()
@@ -28,11 +47,6 @@ class UserService
     public function getByEmail($email)
     {
         return $this->userDao->getByEmail($email);
-    }
-
-    public function updateBalance($userId, $newBalance)
-    {
-        return $this->userDao->updateBalance($userId, $newBalance);
     }
 
     public function updateUser($userId, $data)
