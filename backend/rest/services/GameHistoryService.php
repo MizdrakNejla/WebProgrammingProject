@@ -12,6 +12,13 @@ class GameHistoryService
 
     public function record($userId, $gameId, $betAmount, $winAmount = null, $result = null, $sessionId = null)
     {
+        if ($betAmount <= 0) {
+            throw new Exception('Bet amount must be positive');
+        }
+        if ($winAmount !== null && $winAmount < 0) {
+            throw new Exception('Win amount cannot be negative');
+        }
+
         return $this->gameHistoryDao->record($userId, $gameId, $betAmount, $winAmount, $result, $sessionId);
     }
 

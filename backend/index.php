@@ -13,8 +13,20 @@ Flight::register('transaction_service', 'TransactionService');
 Flight::register('game_history_service', 'GameHistoryService');
 Flight::register('message_service', 'MessageService');
 
-Flight::route('/*', function() {
-    return TRUE;
+// Flight::route('/*', function() {
+//     return TRUE;
+// });
+
+Flight::route('GET /', function() {
+    echo "Server: " . $_SERVER['SERVER_NAME'] . "<br>";
+    echo "URL: " . $_SERVER['REQUEST_URI'] . "<br>";
+    echo "<br>Routes:<br>";
+    echo "- <a href='/web/backend/users'>/users</a><br>";
+    echo "- <a href='/web/backend/games'>/games</a><br>";
+    echo "- <a href='/web/backend/transactions'>/transactions</a><br>";
+    echo "- <a href='/web/backend/messages'>/messages</a><br>";
+    echo "- <a href='/web/backend/game_history'>/game_history</a><br>";
+
 });
 
 require_once __DIR__ . '/rest/routes/users.php';

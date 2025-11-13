@@ -1,41 +1,135 @@
 <?php
-
+/**
+ * @OA\Get(
+ *     path="/game_history",
+ *     tags={"game_history"},
+ *     summary="Get game history with optional filters",
+ *     @OA\Parameter(
+ *         name="user_id",
+ *         in="query",
+ *         required=false,
+ *         @OA\Schema(type="integer"),
+ *         description="Filter by user ID"
+ *     ),
+ *     @OA\Parameter(
+ *         name="limit",
+ *         in="query",
+ *         required=false,
+ *         @OA\Schema(type="integer"),
+ *         description="Limit number of records"
+ *     ),
+ *     @OA\Response(
+ *         response=200,
+ *         description="List of game history records"
+ *     )
+ * )
+ */
 Flight::route("GET /game_history", function () {
-    $q = Flight::request()->query;
-    if (isset($q['user_id'])) {
-        Flight::json(Flight::game_history_service()->getByUser($q['user_id']));
-        return;
+    try {
+        $q = Flight::request()->query;
+        if (isset($q['user_id'])) {
+            $limit = $q['limit'] ?? null;
+            $history = Flight::game_history_service()->getByUser($q['user_id'], $limit);
+            Flight::json($history);
+            return;
+        }
+        $limit = $q['limit'] ?? 20;
+        $history = Flight::game_history_service()->getRecent($limit);
+        Flight::json($history);
+    } catch (Exception $e) {
+        Flight::json(['error' => $e->getMessage()], 500);
     }
-    if (isset($q['game_id'])) {
-        Flight::json(Flight::game_history_service()->getByGame($q['game_id']));
-        return;
-    }
-    Flight::json(Flight::game_history_service()->getAll());
 });
 
+/**
+ * @OA\Get(
+ *     path="/game_history/{id}",
+ *     tags={"game_history"},
+ *     summary="Get game history record by ID",
+ *     @OA\Parameter(
+ *         name="id",
+ *         in="path",
+ *         required=true,
+ *         @OA\Schema(type="integer")
+ *     ),
+ *     @OA\Response(
+ *         response=200,
+ *         description="Game history record details"
+ *     )
+ * )
+ */
 Flight::route("GET /game_history/@id", function ($id) {
-    Flight::json(Flight::game_history_service()->getOne($id));
+    try {
+        $history = Flight::game_history_service()->getById($id);
+        Flight::json($history);
+    } catch (Exception $e) {
+        Flight::json(['error' => $e->getMessage()], 500);
+    }
 });
 
+/**
+ * @OA\Post(
+ *     path="/game_history",
+ *     tags={"game_history"},
+ *     summary="Record new game history",
+ *     @OA\RequestBody(
+ *         required=true,
+ *         @OA\JsonContent(
+ *             required={"user_id", "game_id", "bet_amount"},
+ *             @OA\Property(property="user_id", type="integer", example=1),
+ *             @OA\Property(property="game_id", type="integer", example=1),
+ *             @OA\Property(property="bet_amount", type="number", example=10.00),
+ *             @OA\Property(property="win_amount", type="number", example=15.00),
+ *             @OA\Property(property="result", type="string", example="win"),
+ *             @OA\Property(property="session_id", type="string", example="session_123")
+ *         )
+ *     ),
+ *     @OA\Response(
+ *         response=201,
+ *         description="Game history recorded successfully"
+ *     )
+ * )
+ */
 Flight::route("POST /game_history", function () {
-    $request = Flight::request()->data->getData();
-    $created = Flight::game_history_service()->create($request);
-    Flight::json(['message' => "Game history recorded", 'data' => $created], 201);
+    try {
+        $request = Flight::request()->data->getData();
+        $created = Flight::game_history_service()->record(
+            $request['user_id'],
+            $request['game_id'],
+            $request['bet_amount'],
+            $request['win_amount'] ?? null,
+            $request['result'] ?? null,
+            $request['session_id'] ?? null
+        );
+        Flight::json(['message' => "Game history recorded", 'data' => $created], 201);
+    } catch (Exception $e) {
+        Flight::json(['error' => $e->getMessage()], 400);
+    }
 });
 
-Flight::route("PUT /game_history/@id", function ($id) {
-    $request = Flight::request()->data->getData();
-    $updated = Flight::game_history_service()->update($id, $request);
-    Flight::json(['message' => "Game history updated", 'data' => $updated]);
-});
-
-Flight::route("PATCH /game_history/@id", function ($id) {
-    $request = Flight::request()->data->getData();
-    $updated = Flight::game_history_service()->update($id, $request);
-    Flight::json(['message' => "Game history partially updated", 'data' => $updated]);
-});
-
+/**
+ * @OA\Delete(
+ *     path="/game_history/{id}",
+ *     tags={"game_history"},
+ *     summary="Delete game history record by ID",
+ *     @OA\Parameter(
+ *         name="id",
+ *         in="path",
+ *         required=true,
+ *         @OA\Schema(type="integer")
+ *     ),
+ *     @OA\Response(
+ *         response=200,
+ *         description="Game history deleted successfully"
+ *     )
+ * )
+ */
 Flight::route("DELETE /game_history/@id", function ($id) {
-    Flight::game_history_service()->delete($id);
-    Flight::json(['message' => "Game history deleted successfully"]);
+    try {
+        Flight::game_history_service()->deleteHistory($id);
+        Flight::json(['message' => "Game history deleted successfully"]);
+    } catch (Exception $e) {
+        Flight::json(['error' => $e->getMessage()], 500);
+    }
 });
+?>

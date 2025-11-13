@@ -10,6 +10,32 @@ class GameService
         $this->gameDao = new GameDao();
     }
 
+    public function createGame($gameData)
+    {
+        if (empty($gameData['name']) || empty($gameData['type'])) {
+            throw new Exception('Game name and type are required');
+        }
+        if ($gameData['min_bet'] >= $gameData['max_bet']) {
+            throw new Exception('Max bet must be greater than min bet');
+        }
+        if ($gameData['min_bet'] < 0) {
+            throw new Exception('Min bet cannot be negative');
+        }
+
+        return $this->gameDao->createGame($gameData);
+    }
+
+    public function updateGame($id, $gameData)
+    {
+        if (isset($gameData['min_bet']) && isset($gameData['max_bet'])) {
+            if ($gameData['min_bet'] >= $gameData['max_bet']) {
+                throw new Exception('Max bet must be greater than min bet');
+            }
+        }
+
+        return $this->gameDao->updateGame($id, $gameData);
+    }
+
     public function getAllGames()
     {
         return $this->gameDao->getAllGames();
@@ -23,16 +49,6 @@ class GameService
     public function getGameById($id)
     {
         return $this->gameDao->getGameById($id);
-    }
-
-    public function createGame($gameData)
-    {
-        return $this->gameDao->createGame($gameData);
-    }
-
-    public function updateGame($id, $gameData)
-    {
-        return $this->gameDao->updateGame($id, $gameData);
     }
 
     public function deleteGame($id)
