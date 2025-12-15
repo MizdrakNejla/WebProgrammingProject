@@ -1,4 +1,7 @@
 <?php
+require_once(__DIR__ . '/../../data/roles.php');
+
+
 /**
  * @OA\Get(
  *     path="/messages",
@@ -18,13 +21,16 @@
  * )
  */
 Flight::route("GET /messages", function () {
-    try {
+    $user = Flight::get('user');
+    if ($user->role === Roles::ADMIN) {
         $messages = Flight::message_service()->getAll();
-        Flight::json($messages);
-    } catch (Exception $e) {
-        Flight::json(['error' => $e->getMessage()], 500);
+    } else {
+        $userId = $user->id;
+        $messages = Flight::message_service()->getAll(['user_id' => $userId]);
     }
+    Flight::json($messages);
 });
+
 
 /**
  * @OA\Get(
@@ -44,12 +50,15 @@ Flight::route("GET /messages", function () {
  * )
  */
 Flight::route("GET /messages/@id", function ($id) {
-    try {
-        $message = Flight::message_service()->getById($id);
-        Flight::json($message);
-    } catch (Exception $e) {
-        Flight::json(['error' => $e->getMessage()], 500);
+    $user = Flight::get('user');
+    $message = Flight::message_service()->getById($id);
+    if (!$message) {
+        Flight::halt(404, "Message not found");
     }
+    if ($user->role !== Roles::ADMIN && $message['sender_id'] != $user->id && $message['receiver_id'] != $user->id) {
+        Flight::halt(403, "Access denied: cannot view this message");
+    }
+    Flight::json($message);
 });
 
 /**
@@ -73,6 +82,7 @@ Flight::route("GET /messages/@id", function ($id) {
  * )
  */
 Flight::route("POST /message", function () {
+    Flight::auth_middleware()->authorizeRoles([Roles::USER, Roles::ADMIN]);
     try {
         $request = Flight::request()->data->getData();
         $created = Flight::message_service()->send(
@@ -104,6 +114,7 @@ Flight::route("POST /message", function () {
  * )
  */
 Flight::route("DELETE /messages/@id", function ($id) {
+    Flight::auth_middleware()->authorizeRole(Roles::ADMIN);
     try {
         Flight::message_service()->deleteMessage($id);
         Flight::json(['message' => "Message deleted successfully"]);

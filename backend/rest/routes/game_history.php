@@ -1,4 +1,7 @@
 <?php
+require_once(__DIR__ . '/../../data/roles.php');
+
+
 /**
  * @OA\Get(
  *     path="/game_history",
@@ -25,20 +28,23 @@
  * )
  */
 Flight::route("GET /game_history", function () {
-    try {
-        $q = Flight::request()->query;
-        if (isset($q['user_id'])) {
-            $limit = $q['limit'] ?? null;
-            $history = Flight::game_history_service()->getByUser($q['user_id'], $limit);
-            Flight::json($history);
-            return;
-        }
+    $user = Flight::get('user');
+    $q = Flight::request()->query;
+
+    if ($user->role === Roles::ADMIN) {
+        $user_id = $q['user_id'] ?? null;
         $limit = $q['limit'] ?? 20;
-        $history = Flight::game_history_service()->getRecent($limit);
-        Flight::json($history);
-    } catch (Exception $e) {
-        Flight::json(['error' => $e->getMessage()], 500);
+        if ($user_id) {
+            $history = Flight::game_history_service()->getByUser($user_id, $limit);
+        } else {
+            $history = Flight::game_history_service()->getRecent($limit);
+        }
+    } else {
+        $limit = $q['limit'] ?? 20;
+        $history = Flight::game_history_service()->getByUser($user->id, $limit);
     }
+
+    Flight::json($history);
 });
 
 /**
@@ -59,12 +65,17 @@ Flight::route("GET /game_history", function () {
  * )
  */
 Flight::route("GET /game_history/@id", function ($id) {
-    try {
-        $history = Flight::game_history_service()->getById($id);
-        Flight::json($history);
-    } catch (Exception $e) {
-        Flight::json(['error' => $e->getMessage()], 500);
+    $user = Flight::get('user');
+    $history = Flight::game_history_service()->getById($id);
+    if (!$history) {
+        Flight::halt(404, "Game history record not found");
     }
+
+    if ($user->role !== Roles::ADMIN && $history['user_id'] != $user->id) {
+        Flight::halt(403, "Access denied: cannot view this game history");
+    }
+
+    Flight::json($history);
 });
 
 /**
@@ -91,8 +102,13 @@ Flight::route("GET /game_history/@id", function ($id) {
  * )
  */
 Flight::route("POST /game_history", function () {
+    $user = Flight::get('user');
+    Flight::auth_middleware()->authorizeRoles([Roles::USER, Roles::ADMIN]);
+    $request = Flight::request()->data->getData();
+    if ($user->role === Roles::USER) {
+        $request['user_id'] = $user->id;
+    }
     try {
-        $request = Flight::request()->data->getData();
         $created = Flight::game_history_service()->record(
             $request['user_id'],
             $request['game_id'],
@@ -125,6 +141,7 @@ Flight::route("POST /game_history", function () {
  * )
  */
 Flight::route("DELETE /game_history/@id", function ($id) {
+    Flight::auth_middleware()->authorizeRole(Roles::ADMIN);
     try {
         Flight::game_history_service()->deleteHistory($id);
         Flight::json(['message' => "Game history deleted successfully"]);

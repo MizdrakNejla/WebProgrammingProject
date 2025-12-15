@@ -1,4 +1,7 @@
 <?php
+require_once(__DIR__ . '/../../data/roles.php');
+
+
 /**
  * @OA\Get(
  *     path="/games",
@@ -11,6 +14,7 @@
  * )
  */
 Flight::route("GET /games", function () {
+    Flight::auth_middleware()->authorizeRoles([Roles::USER, Roles::ADMIN]);
     try {
         $games = Flight::game_service()->getAllGames();
         Flight::json($games);
@@ -37,6 +41,7 @@ Flight::route("GET /games", function () {
  * )
  */
 Flight::route("GET /games/@id", function ($id) {
+    Flight::auth_middleware()->authorizeRoles([Roles::USER, Roles::ADMIN]);
     try {
         $game = Flight::game_service()->getGameById($id);
         Flight::json($game);
@@ -67,6 +72,7 @@ Flight::route("GET /games/@id", function ($id) {
  * )
  */
 Flight::route("POST /game", function () {
+    Flight::auth_middleware()->authorizeRole(Roles::ADMIN);
     try {
         $request = Flight::request()->data->getData();
         $created = Flight::game_service()->createGame($request);
@@ -104,6 +110,7 @@ Flight::route("POST /game", function () {
  * )
  */
 Flight::route("PUT /game/@id", function ($id) {
+    Flight::auth_middleware()->authorizeRole(Roles::ADMIN);
     try {
         $request = Flight::request()->data->getData();
         $updated = Flight::game_service()->updateGame($id, $request);
@@ -131,6 +138,7 @@ Flight::route("PUT /game/@id", function ($id) {
  * )
  */
 Flight::route("DELETE /games/@id", function ($id) {
+    Flight::auth_middleware()->authorizeRole(Roles::ADMIN);
     try {
         Flight::game_service()->deleteGame($id);
         Flight::json(['message' => "Game deleted successfully"]);

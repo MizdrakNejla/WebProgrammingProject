@@ -1,4 +1,7 @@
 <?php
+require_once(__DIR__ . '/../../data/roles.php');
+
+
 /**
  * @OA\Get(
  *     path="/transactions",
@@ -11,13 +14,15 @@
  * )
  */
 Flight::route("GET /transactions", function () {
-    try {
+    $user = Flight::get('user');
+    if ($user->role === Roles::ADMIN) {
         $transactions = Flight::transaction_service()->getAll();
-        Flight::json($transactions);
-    } catch (Exception $e) {
-        Flight::json(['error' => $e->getMessage()], 500);
+    } else {
+        $transactions = Flight::transaction_service()->getAll(['user_id' => $user->id]);
     }
+    Flight::json($transactions);
 });
+
 
 /**
  * @OA\Get(
@@ -37,12 +42,15 @@ Flight::route("GET /transactions", function () {
  * )
  */
 Flight::route("GET /transactions/@id", function ($id) {
-    try {
-        $transaction = Flight::transaction_service()->getById($id);
-        Flight::json($transaction);
-    } catch (Exception $e) {
-        Flight::json(['error' => $e->getMessage()], 500);
+    $user = Flight::get('user');
+    $transaction = Flight::transaction_service()->getById($id);
+    if (!$transaction) {
+        Flight::halt(404, "Transaction not found");
     }
+    if ($user->role !== Roles::ADMIN && $transaction['user_id'] != $user->id) {
+        Flight::halt(403, "Access denied: cannot view this transaction");
+    }
+    Flight::json($transaction);
 });
 
 /**
@@ -68,8 +76,13 @@ Flight::route("GET /transactions/@id", function ($id) {
  * )
  */
 Flight::route("POST /transaction", function () {
+    $user = Flight::get('user');
+    Flight::auth_middleware()->authorizeRoles([Roles::USER, Roles::ADMIN]);
+    $request = Flight::request()->data->getData();
+    if ($user->role === Roles::USER) {
+        $request['user_id'] = $user->id;
+    }
     try {
-        $request = Flight::request()->data->getData();
         $created = Flight::transaction_service()->record(
             $request['user_id'],
             $request['game_id'],
@@ -101,6 +114,7 @@ Flight::route("POST /transaction", function () {
  * )
  */
 Flight::route("DELETE /transactions/@id", function ($id) {
+    Flight::auth_middleware()->authorizeRole(Roles::ADMIN);
     try {
         Flight::transaction_service()->deleteTransaction($id);
         Flight::json(['message' => "Transaction deleted successfully"]);
