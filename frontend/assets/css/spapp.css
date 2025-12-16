@@ -2,10 +2,6 @@ main#spapp>section {
     display: none;
 }
 
-main#spapp>section:last-child {
-    display: block;
-}
-
 @keyframes appear {
     from {
         width: 0;

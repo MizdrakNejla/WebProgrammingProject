@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/Database.php';
 
 class BaseDao {
     protected $table;
@@ -49,6 +49,12 @@ class BaseDao {
     public function delete($id) {
         $stmt = $this->connection->prepare("DELETE FROM {$this->table} WHERE {$this->primaryKey} = :id");
         return $stmt->execute(['id' => $id]);
+    }
+
+    public function query_unique($query, $params = []) {
+        $stmt = $this->connection->prepare($query);
+        $stmt->execute($params);
+        return $stmt->fetch();
     }
 }
 ?>

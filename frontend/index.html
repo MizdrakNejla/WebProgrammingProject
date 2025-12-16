@@ -6,12 +6,15 @@
   <title>WildCard Games</title>
   <link rel="icon" href="assets/images/logo.png" type="image/png">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">
   <link rel="stylesheet" href="assets/css/index.css">
   <link rel="stylesheet" href="assets/css/about_us.css">
   <link rel="stylesheet" href="assets/css/form.css">
   <link rel="stylesheet" href="assets/css/games.css">
   <link rel="stylesheet" href="assets/css/spapp.css">
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+  <link rel="stylesheet" href="assets/css/admin.css">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Holtwood+One+SC:wght@400&display=swap">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inder:wght@400&display=swap">
 </head>
@@ -30,13 +33,22 @@
         <section id="home" data-load="views/home.html"></section> 
         <section id="about_us" data-load="views/about_us.html"></section>
         <section id="games" data-load="views/games.html"></section>
-        <section id="form" data-load="views/form.html"></section> 
+        <section id="form" data-load="views/form.html"></section>
         <section id="register" data-load="views/register.html"></section>
+        <section id="admin" data-load="views/admin.html"></section>
     </main>
     <footer>
         <p>&copy; 2025 Web Programming - Nejla Mizdrak</p>
     </footer>
-    <script src="assets/js/jquery.min.js"></script>
+
+    <script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validate/1.19.5/jquery.validate.min.js"></script>
+    <script src="utils/constants.js"></script>
+    <script src="utils/rest-client.js"></script>
+    <script src="utils/utils.js"></script>
+    <script src="services/user-service.js"></script>
+    <script src="services/admin-service.js"></script>
     <script src="assets/js/jquery.spapp.min.js"></script>
     <script src="assets/js/app.js"></script>
 </body>

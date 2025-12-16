@@ -1,0 +1,109 @@
+.admin-section {
+    background-color: #111;
+    color: white;
+    min-height: 100vh;
+    padding: 20px;
+}
+
+.admin-title {
+    text-align: center;
+    color: gold;
+    margin-bottom: 20px;
+    font-size: 2rem;
+}
+
+.admin-container {
+    max-width: 1000px;
+    margin: 0 auto;
+    background-color: #222;
+    border-radius: 10px;
+    padding: 20px;
+}
+
+.admin-welcome {
+    color: gold;
+    margin-bottom: 5px;
+}
+
+.admin-subtitle {
+    color: #aaa;
+    margin-bottom: 20px;
+}
+
+.admin-info {
+    background-color: #333;
+    border-radius: 5px;
+    padding: 20px;
+    margin-top: 20px;
+}
+
+.users-table-container {
+    overflow-x: auto;
+    margin: 20px 0;
+}
+
+.users-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.users-table th {
+    background-color: #444;
+    color: gold;
+    padding: 12px;
+    text-align: left;
+    border-bottom: 2px solid gold;
+}
+
+.users-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid #444;
+}
+
+.users-table tr:hover {
+    background-color: #3a3a3a;
+}
+
+.actions-cell button {
+    margin: 2px;
+    padding: 5px 10px;
+    border: none;
+    border-radius: 3px;
+    cursor: pointer;
+    color: white;
+}
+
+.admin-actions {
+    margin: 20px 0;
+}
+
+.admin-action-btn {
+    margin-right: 10px;
+    padding: 8px 20px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    color: white;
+    font-weight: bold;
+}
+
+.form-buttons {
+    margin-top: 20px;
+}
+
+.submit-btn, .cancel-btn {
+    padding: 8px 20px;
+    margin-right: 10px;
+    border: none;
+    border-radius: 3px;
+    cursor: pointer;
+    color: white;
+}
+
+.submit-btn {
+    background-color: #a77b28;
+}
+
+.cancel-btn {
+    background-color: #6c757d;
+}
