@@ -16,47 +16,6 @@ var UserService = {
                 toastr.error('Please fill in all fields');
             }
         });
-
-        $(document).off('submit', '#registerForm').on('submit', '#registerForm', function(e) {
-            e.preventDefault();
-            
-            const username = $('#username').val();
-            const email = $('#email').val();
-            const password = $('#password').val();
-            const dob = $('#dob').val();
-            
-            let errors = [];
-            
-            if (!ValidationService.validateUsername(username)) {
-                errors.push('Username must be 3-20 characters (letters, numbers, underscore)');
-            }
-            
-            if (!ValidationService.validateEmail(email)) {
-                errors.push('Please enter a valid email address');
-            }
-            
-            if (!ValidationService.validatePassword(password)) {
-                errors.push('Password must be at least 8 characters with uppercase, lowercase and number');
-            }
-            
-            if (!ValidationService.validateAge(dob)) {
-                errors.push('You must be at least 18 years old');
-            }
-            
-            if (errors.length > 0) {
-                errors.forEach(error => toastr.error(error));
-                return;
-            }
-            
-            UserService.register({
-                username: username,
-                email: email,
-                password: password,
-                dob: dob,
-                referral: $('#game').val(),
-                bio: $('#bio').val()
-            });
-        });
     },
 
     login: function (data) {
@@ -149,30 +108,6 @@ var UserService = {
                 } else {
                     toastr.error("Login failed: " + xhr.statusText);
                 }
-            }
-        });
-    },
-
-    register: function(data) {        
-        const hashedPassword = btoa(data.password);
-        $.ajax({
-            url: Constants.PROJECT_BASE_URL + "auth/register",
-            type: "POST",
-            data: JSON.stringify({
-                username: data.username,
-                email: data.email,
-                password: hashedPassword,
-                dob: data.dob,
-                referral: data.referral,
-                bio: data.bio
-            }),
-            contentType: "application/json",
-            success: function(response) {
-                toastr.success("Registration successful! Please login.");
-                window.location.hash = "#form";
-            },
-            error: function(xhr) {
-                toastr.error(xhr.responseJSON?.message || "Registration failed");
             }
         });
     },

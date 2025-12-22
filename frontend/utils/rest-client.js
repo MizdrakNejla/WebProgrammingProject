@@ -9,8 +9,6 @@ let RestClient = {
                     "Bearer " + localStorage.getItem("user_token")
                 );
                 xhr.setRequestHeader("Content-Type", "application/json"); 
-                xhr.setRequestHeader("X-CSRF-Token", localStorage.getItem("csrf_token"));
-
 
             },
             success: function (response) {
