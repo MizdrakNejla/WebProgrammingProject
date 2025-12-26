@@ -1,8 +1,13 @@
 <?php
+ini_set('display_errors', 1);
+ini_set('display_startup_errors', 1);
+error_reporting(E_ALL);
+
 header("Access-Control-Allow-Origin: https://casino-frontend-s3hzl.ondigitalocean.app");
 header("Access-Control-Allow-Credentials: true");
 header("Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS");
 header("Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With");
+header("Access-Control-Expose-Headers: Authorization");
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     http_response_code(200);
@@ -12,30 +17,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 require __DIR__ . '/vendor/autoload.php';
 require_once __DIR__ . '/rest/config.php';
 
-Flight::register('db', function() {
-    $host = Config::DB_HOST();
-    $user = Config::DB_USER();
-    $pass = Config::DB_PASSWORD();
-    $dbname = Config::DB_NAME();
-    $port = Config::DB_PORT();
-    
-    $mysqli = @new mysqli($host, $user, $pass, $dbname, $port);
-    
-    if (!$mysqli->connect_error) {
-        $mysqli->set_charset('utf8mb4');
-        return $mysqli;
-    }
-    
-    $mysqli = mysqli_init();
-    mysqli_options($mysqli, MYSQLI_OPT_SSL_VERIFY_SERVER_CERT, false);
-    
-    if (mysqli_real_connect($mysqli, $host, $user, $pass, $dbname, $port, NULL, MYSQLI_CLIENT_SSL)) {
-        $mysqli->set_charset('utf8mb4');
-        return $mysqli;
-    }
-    
-    throw new Exception("Database connection failed: " . mysqli_connect_error());
-});
+Flight::register('db', 'mysqli', array(
+    Config::DB_HOST(),
+    Config::DB_USER(),
+    Config::DB_PASSWORD(),
+    Config::DB_NAME(),
+    Config::DB_PORT()
+));
 
 require_once __DIR__ . '/rest/services/UserService.php';
 require_once __DIR__ . '/rest/services/GameService.php';
@@ -45,9 +33,6 @@ require_once __DIR__ . '/rest/services/MessageService.php';
 require_once __DIR__ . '/rest/services/AuthService.php';
 require_once __DIR__ . '/middleware/AuthMiddleware.php';
 require_once __DIR__ . '/data/roles.php';
-
-use Firebase\JWT\JWT;
-use Firebase\JWT\Key;
 
 Flight::register('user_service', 'UserService');
 Flight::register('game_service', 'GameService');
@@ -60,84 +45,169 @@ Flight::register('auth_middleware', "AuthMiddleware");
 Flight::route('/*', function() {
     $url = Flight::request()->url;
    
-    if (strpos($url, '/auth/login') === 0 || 
-        strpos($url, '/auth/register') === 0 ||
-        $url === '/' ||
-        strpos($url, '/debug') === 0 ||
-        strpos($url, '/test') === 0 ||
-        $url === '/health') {
-        return TRUE;
+    $publicRoutes = [
+        '/',
+        '/health',
+        '/debug/db',
+        '/debug/test',
+        '/test',
+        '/auth/register',
+        '/auth/login'
+    ];
+    
+    $isPublic = false;
+    foreach ($publicRoutes as $route) {
+        if (strpos($url, $route) === 0) {
+            $isPublic = true;
+            break;
+        }
+    }
+    
+    if ($isPublic) {
+        return true;
     }
 
     try {
         $headers = getallheaders();
         $authHeader = $headers['Authorization'] ?? '';
         
-        if (strpos($authHeader, 'Bearer ') !== 0) {
-            throw new Exception('Missing or invalid Authorization header');
+        if (empty($authHeader) || strpos($authHeader, 'Bearer ') !== 0) {
+            throw new Exception('Missing or invalid Authorization header. Token required.');
         }
         
         $token = substr($authHeader, 7);
         Flight::auth_middleware()->verifyToken($token);
-        return TRUE;
+        return true;
     } catch (\Exception $e) {
-        Flight::halt(401, $e->getMessage());
+        Flight::halt(401, json_encode(['error' => $e->getMessage()]));
+        return false;
     }
 });
 
 Flight::route('GET /', function() {
-    Flight::json(['status' => 'API running', 'time' => date('Y-m-d H:i:s')]);
+    Flight::json([
+        'status' => 'API running',
+        'time' => date('Y-m-d H:i:s'),
+        'environment' => 'production',
+        'endpoints' => [
+            '/auth/register' => 'Register new user (POST)',
+            '/auth/login' => 'Login user (POST)',
+            '/health' => 'Health check',
+            '/debug/db' => 'Test database connection'
+        ]
+    ]);
 });
 
 Flight::route('GET /health', function() {
-    Flight::json([
+    $db = Flight::db();
+    
+    $response = [
         'status' => 'OK',
-        'timestamp' => date('Y-m-d H:i:s')
-    ]);
+        'timestamp' => date('Y-m-d H:i:s'),
+        'database' => $db->connect_error ? 'disconnected' : 'connected'
+    ];
+    
+    if ($db->connect_error) {
+        $response['database_error'] = $db->connect_error;
+    }
+    
+    Flight::json($response);
 });
 
 Flight::route('GET /debug/db', function() {
     $db = Flight::db();
+    
     if ($db->connect_error) {
-        Flight::json(['error' => 'Database connection failed: ' . $db->connect_error], 500);
-    } else {
         Flight::json([
-            'status' => 'Database connected',
-            'host' => Config::DB_HOST(),
-            'port' => Config::DB_PORT(),
-            'database' => Config::DB_NAME()
-        ]);
+            'status' => 'error',
+            'message' => 'Database connection failed',
+            'error' => $db->connect_error,
+            'connection_info' => [
+                'host' => Config::DB_HOST(),
+                'port' => Config::DB_PORT(),
+                'database' => Config::DB_NAME(),
+                'user' => Config::DB_USER()
+            ]
+        ], 500);
+    } else {
+        $result = $db->query("SELECT 1 as test_value, NOW() as server_time");
+        
+        if ($result) {
+            $row = $result->fetch_assoc();
+            Flight::json([
+                'status' => 'success',
+                'message' => 'Database connected and responding',
+                'test_query' => $row,
+                'connection_info' => [
+                    'host' => Config::DB_HOST(),
+                    'port' => Config::DB_PORT(),
+                    'database' => Config::DB_NAME(),
+                    'user' => Config::DB_USER(),
+                    'ssl_required' => Config::DB_PORT() == 25060 ? 'yes' : 'no'
+                ]
+            ]);
+        } else {
+            Flight::json([
+                'status' => 'error',
+                'message' => 'Database connected but query failed',
+                'error' => $db->error
+            ], 500);
+        }
     }
 });
 
-Flight::route('POST /test-register', function() {
-    $data = json_decode(Flight::request()->getBody(), true);
+Flight::route('POST /debug/test-insert', function() {
+    $request = Flight::request();
+    $data = json_decode($request->getBody(), true);
     
-    $db = Flight::db();
-    
-    $username = $data['username'] ?? 'testuser' . time();
-    $email = $data['email'] ?? 'test' . time() . '@test.com';
-    $password = password_hash($data['password'] ?? 'Test123', PASSWORD_BCRYPT);
-    $dob = $data['dob'] ?? '1990-01-01';
-    
-    $sql = "INSERT INTO users (username, email, password, dob, role) VALUES (?, ?, ?, ?, 'user')";
-    $stmt = $db->prepare($sql);
-    
-    if (!$stmt) {
-        Flight::json(['error' => 'Prepare failed: ' . $db->error], 500);
+    if (!$data) {
+        Flight::json(['error' => 'Invalid JSON data'], 400);
         return;
     }
     
-    $stmt->bind_param("ssss", $username, $email, $password, $dob);
+    $db = Flight::db();
     
-    if ($stmt->execute()) {
-        Flight::json([
-            'success' => true, 
-            'id' => $stmt->insert_id,
-            'message' => 'User created via test endpoint'
-        ]);
-    } else {
-        Flight::json(['error' => 'Insert failed: ' . $stmt->error], 500);
+    $timestamp = time();
+    $username = $data['username'] ?? 'testuser_' . $timestamp;
+    $email = $data['email'] ?? 'test_' . $timestamp . '@test.com';
+    $password = password_hash($data['password'] ?? 'Test123', PASSWORD_BCRYPT);
+    $dob = $data['dob'] ?? '1990-01-01';
+    
+    try {
+        $checkStmt = $db->prepare("SELECT user_id FROM users WHERE email = ? OR username = ?");
+        $checkStmt->bind_param("ss", $email, $username);
+        $checkStmt->execute();
+        
+        if ($checkStmt->get_result()->num_rows > 0) {
+            Flight::json(['error' => 'User already exists'], 400);
+            return;
+        }
+        
+        $insertStmt = $db->prepare("
+            INSERT INTO users (username, email, password, dob, role) 
+            VALUES (?, ?, ?, ?, 'user')
+        ");
+        
+        if (!$insertStmt) {
+            Flight::json(['error' => 'Prepare failed: ' . $db->error], 500);
+            return;
+        }
+        
+        $insertStmt->bind_param("ssss", $username, $email, $password, $dob);
+        
+        if ($insertStmt->execute()) {
+            Flight::json([
+                'success' => true,
+                'message' => 'Test user created successfully',
+                'user_id' => $insertStmt->insert_id,
+                'username' => $username,
+                'email' => $email
+            ]);
+        } else {
+            Flight::json(['error' => 'Insert failed: ' . $insertStmt->error], 500);
+        }
+    } catch (Exception $e) {
+        Flight::json(['error' => 'Exception: ' . $e->getMessage()], 500);
     }
 });
 
