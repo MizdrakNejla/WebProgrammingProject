@@ -8,27 +8,27 @@ class Config
 {
     public static function DB_NAME()
     {
-        return Config::get_env("DB_NAME", "casino");
+        return Config::get_env("DB_NAME", "defaultdb");
     }
     
     public static function DB_PORT()
     {
-        return Config::get_env("DB_PORT", 3306); 
+        return Config::get_env("DB_PORT", 25060); 
     }
     
     public static function DB_USER()
     {
-        return Config::get_env("DB_USER", "root");
+        return Config::get_env("DB_USER", "doadmin");
     }
     
     public static function DB_PASSWORD()
     {
-        return Config::get_env("DB_PASSWORD", "");
+        return Config::get_env("DB_PASSWORD", "AVNS_tI_lk8I5V8j5JCx9H7i");
     }
     
     public static function DB_HOST()
     {
-        return Config::get_env("DB_HOST", "127.0.0.1"); 
+        return Config::get_env("DB_HOST", "db-mysql-fra1-51203-do-user-30684931-0.l.db.ondigitalocean.com"); 
     }
     
     public static function JWT_SECRET()
@@ -38,7 +38,16 @@ class Config
     
     public static function get_env($name, $default)
     {
-        return isset($_ENV[$name]) && trim($_ENV[$name]) !== "" ? $_ENV[$name] : $default;
+        $value = getenv($name);
+        if ($value !== false) {
+            return $value;
+        }
+        
+        if (isset($_ENV[$name]) && trim($_ENV[$name]) !== "") {
+            return $_ENV[$name];
+        }
+        
+        return $default;
     }
 }
 ?>

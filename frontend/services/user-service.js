@@ -23,6 +23,7 @@ var UserService = {
             const username = $('#username').val();
             const email = $('#email').val();
             const password = $('#password').val();
+            const confirmPassword = $('#confirmPassword').val();
             const dob = $('#dob').val();
             
             let errors = [];
@@ -38,7 +39,11 @@ var UserService = {
             if (!ValidationService.validatePassword(password)) {
                 errors.push('Password must be at least 8 characters with uppercase, lowercase and number');
             }
-            
+
+            if (password !== confirmPassword) {
+                 errors.push('Passwords do not match');
+            }
+
             if (!ValidationService.validateAge(dob)) {
                 errors.push('You must be at least 18 years old');
             }
@@ -154,28 +159,35 @@ var UserService = {
     },
 
     register: function(data) {        
-        const hashedPassword = btoa(data.password);
-        $.ajax({
-            url: Constants.PROJECT_BASE_URL + "auth/register",
-            type: "POST",
-            data: JSON.stringify({
-                username: data.username,
-                email: data.email,
-                password: hashedPassword,
-                dob: data.dob,
-                referral: data.referral,
-                bio: data.bio
-            }),
-            contentType: "application/json",
-            success: function(response) {
-                toastr.success("Registration successful! Please login.");
-                window.location.hash = "#form";
-            },
-            error: function(xhr) {
-                toastr.error(xhr.responseJSON?.message || "Registration failed");
+    $.ajax({
+        url: Constants.PROJECT_BASE_URL + "auth/register",
+        type: "POST",
+        data: JSON.stringify({
+            username: data.username,
+            email: data.email,
+            password: data.password,
+            dob: data.dob,
+            referral: data.referral,
+            bio: data.bio
+        }),
+        contentType: "application/json",
+        success: function(response) {
+            toastr.success("Registration successful! Please login.");
+            window.location.hash = "#form";
+            
+            $('#registerForm')[0].reset();
+        },
+        error: function(xhr) {
+            if (xhr.responseJSON && xhr.responseJSON.error) {
+                toastr.error(xhr.responseJSON.error);
+            } else if (xhr.responseJSON && xhr.responseJSON.message) {
+                toastr.error(xhr.responseJSON.message);
+            } else {
+                toastr.error("Registration failed. Please try again.");
             }
-        });
-    },
+        }
+    });
+},
 
     logout: function () {
         localStorage.removeItem("user_token");
