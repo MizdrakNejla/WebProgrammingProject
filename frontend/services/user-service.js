@@ -26,6 +26,8 @@ var UserService = {
             const confirmPassword = $('#confirmPassword').val();
             const dob = $('#dob').val();
             
+            console.log("Register form submitted with:", {username, email});
+            
             let errors = [];
             
             if (!ValidationService.validateUsername(username)) {
@@ -62,11 +64,20 @@ var UserService = {
                 bio: $('#bio').val()
             });
         });
+        
+        $(document).off('click', '#logout-link').on('click', '#logout-link', function(e) {
+            e.preventDefault();
+            UserService.logout();
+        });
     },
 
     login: function (data) {
         var btn = $('#login-form button');
-        btn.text('Loading...').prop('disabled', true);
+        if (btn.length) {
+            btn.text('Loading...').prop('disabled', true);
+        }
+        
+        console.log("Logging in with:", data.email);
         
         $.ajax({
             url: Constants.PROJECT_BASE_URL + "auth/login",
@@ -75,7 +86,11 @@ var UserService = {
             contentType: "application/json",
             dataType: "json",
             success: function (response) {
-                btn.text('Login').prop('disabled', false);
+                if (btn.length) {
+                    btn.text('Login').prop('disabled', false);
+                }
+                
+                console.log("Login response:", response);
                 
                 let token = null;
                 let userData = null;
@@ -144,13 +159,24 @@ var UserService = {
                 
                 UserService.updateNavMenu();
                 window.location.hash = "#home";
+                
+                setTimeout(function() {
+                    location.reload();
+                }, 500);
             },
             error: function (xhr, status, error) {
-                btn.text('Login').prop('disabled', false);
+                if (btn.length) {
+                    btn.text('Login').prop('disabled', false);
+                }
+                
+                console.error("Login error:", xhr.responseJSON || xhr.responseText);
+                
                 if (xhr.responseJSON && xhr.responseJSON.message) {
                     toastr.error(xhr.responseJSON.message);
                 } else if (xhr.status === 0) {
                     toastr.error("Cannot connect to server. Check if backend is running.");
+                } else if (xhr.responseJSON && xhr.responseJSON.error) {
+                    toastr.error(xhr.responseJSON.error);
                 } else {
                     toastr.error("Login failed: " + xhr.statusText);
                 }
@@ -159,35 +185,57 @@ var UserService = {
     },
 
     register: function(data) {        
-    $.ajax({
-        url: Constants.PROJECT_BASE_URL + "auth/register",
-        type: "POST",
-        data: JSON.stringify({
-            username: data.username,
-            email: data.email,
-            password: data.password,
-            dob: data.dob,
-            referral: data.referral,
-            bio: data.bio
-        }),
-        contentType: "application/json",
-        success: function(response) {
-            toastr.success("Registration successful! Please login.");
-            window.location.hash = "#form";
-            
-            $('#registerForm')[0].reset();
-        },
-        error: function(xhr) {
-            if (xhr.responseJSON && xhr.responseJSON.error) {
-                toastr.error(xhr.responseJSON.error);
-            } else if (xhr.responseJSON && xhr.responseJSON.message) {
-                toastr.error(xhr.responseJSON.message);
-            } else {
-                toastr.error("Registration failed. Please try again.");
-            }
+        console.log("Registering user:", data.username, data.email);
+        
+        var btn = $('#registerForm button[type="submit"]');
+        if (btn.length) {
+            var originalText = btn.text();
+            btn.text('Registering...').prop('disabled', true);
         }
-    });
-},
+        
+        $.ajax({
+            url: Constants.PROJECT_BASE_URL + "auth/register",
+            type: "POST",
+            data: JSON.stringify({
+                username: data.username,
+                email: data.email,
+                password: data.password,
+                dob: data.dob,
+                referral: data.referral,
+                bio: data.bio
+            }),
+            contentType: "application/json",
+            success: function(response) {
+                console.log("Register success:", response);
+                
+                if (btn.length) {
+                    btn.text(originalText).prop('disabled', false);
+                }
+                
+                toastr.success("Registration successful! Please login.");
+                window.location.hash = "#form";
+                
+                $('#registerForm')[0].reset();
+            },
+            error: function(xhr) {
+                console.error("Register error:", xhr.responseJSON || xhr.responseText);
+                
+                if (btn.length) {
+                    btn.text(originalText).prop('disabled', false);
+                }
+                
+                if (xhr.responseJSON && xhr.responseJSON.error) {
+                    toastr.error(xhr.responseJSON.error);
+                } else if (xhr.responseJSON && xhr.responseJSON.message) {
+                    toastr.error(xhr.responseJSON.message);
+                } else if (xhr.status === 0) {
+                    toastr.error("Cannot connect to server. Check backend URL.");
+                } else {
+                    toastr.error("Registration failed. Status: " + xhr.status);
+                }
+            }
+        });
+    },
 
     logout: function () {
         localStorage.removeItem("user_token");
@@ -197,11 +245,10 @@ var UserService = {
         
         setTimeout(function() {
             UserService.updateNavMenu();
-            window.location.hash = "";
+            window.location.hash = "#home";
             setTimeout(function() {
-                window.location.hash = "#home";
                 location.reload();
-            }, 50);
+            }, 100);
         }, 200);
     },
 
@@ -223,7 +270,10 @@ var UserService = {
 
     updateNavMenu: function () {
         var nav = $(".nav-links");
-        if (!nav.length) return;
+        if (!nav.length) {
+            console.log("Nav element not found");
+            return;
+        }
         
         var token = localStorage.getItem("user_token");
         
@@ -251,6 +301,7 @@ var UserService = {
                     UserService.logout();
                 });
             } catch(e) {
+                console.error("Error updating nav menu:", e);
                 this.showDefaultMenu();
             }
         } else {
@@ -276,8 +327,14 @@ $(document).ready(function() {
     }
     
     $(window).on('hashchange', function() {
+        console.log("Hash changed to:", window.location.hash);
+        
         setTimeout(function() {
             UserService.updateNavMenu();
-        }, 100);
+        }, 50);
     });
+    
+    setTimeout(function() {
+        UserService.updateNavMenu();
+    }, 1000);
 });
