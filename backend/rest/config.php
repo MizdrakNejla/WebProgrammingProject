@@ -12,7 +12,8 @@ class Config
     
     public static function DB_PORT()
     {
-        return Config::get_env("DB_PORT", 3306);
+        $port = Config::get_env("DB_PORT", 3306);
+        return (int)$port;
     }
     
     public static function DB_USER()
