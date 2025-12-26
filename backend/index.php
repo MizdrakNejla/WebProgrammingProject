@@ -12,13 +12,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 require __DIR__ . '/vendor/autoload.php';
 require_once __DIR__ . '/rest/config.php';
 
-Flight::register('db', 'mysqli', array(
-    Config::DB_HOST(),
-    Config::DB_USER(),
-    Config::DB_PASSWORD(),
-    Config::DB_NAME(),
-    Config::DB_PORT()
-));
+Flight::register('db', function() {
+    $host = Config::DB_HOST();
+    $user = Config::DB_USER();
+    $pass = Config::DB_PASSWORD();
+    $dbname = Config::DB_NAME();
+    $port = Config::DB_PORT();
+    
+    $mysqli = @new mysqli($host, $user, $pass, $dbname, $port);
+    
+    if (!$mysqli->connect_error) {
+        $mysqli->set_charset('utf8mb4');
+        return $mysqli;
+    }
+    
+    $mysqli = mysqli_init();
+    mysqli_options($mysqli, MYSQLI_OPT_SSL_VERIFY_SERVER_CERT, false);
+    
+    if (mysqli_real_connect($mysqli, $host, $user, $pass, $dbname, $port, NULL, MYSQLI_CLIENT_SSL)) {
+        $mysqli->set_charset('utf8mb4');
+        return $mysqli;
+    }
+    
+    throw new Exception("Database connection failed: " . mysqli_connect_error());
+});
 
 require_once __DIR__ . '/rest/services/UserService.php';
 require_once __DIR__ . '/rest/services/GameService.php';
@@ -69,11 +86,14 @@ Flight::route('/*', function() {
 });
 
 Flight::route('GET /', function() {
-    Flight::json(['status' => 'API running']);
+    Flight::json(['status' => 'API running', 'time' => date('Y-m-d H:i:s')]);
 });
 
 Flight::route('GET /health', function() {
-    Flight::json(['status' => 'OK']);
+    Flight::json([
+        'status' => 'OK',
+        'timestamp' => date('Y-m-d H:i:s')
+    ]);
 });
 
 Flight::route('GET /debug/db', function() {
@@ -87,6 +107,37 @@ Flight::route('GET /debug/db', function() {
             'port' => Config::DB_PORT(),
             'database' => Config::DB_NAME()
         ]);
+    }
+});
+
+Flight::route('POST /test-register', function() {
+    $data = json_decode(Flight::request()->getBody(), true);
+    
+    $db = Flight::db();
+    
+    $username = $data['username'] ?? 'testuser' . time();
+    $email = $data['email'] ?? 'test' . time() . '@test.com';
+    $password = password_hash($data['password'] ?? 'Test123', PASSWORD_BCRYPT);
+    $dob = $data['dob'] ?? '1990-01-01';
+    
+    $sql = "INSERT INTO users (username, email, password, dob, role) VALUES (?, ?, ?, ?, 'user')";
+    $stmt = $db->prepare($sql);
+    
+    if (!$stmt) {
+        Flight::json(['error' => 'Prepare failed: ' . $db->error], 500);
+        return;
+    }
+    
+    $stmt->bind_param("ssss", $username, $email, $password, $dob);
+    
+    if ($stmt->execute()) {
+        Flight::json([
+            'success' => true, 
+            'id' => $stmt->insert_id,
+            'message' => 'User created via test endpoint'
+        ]);
+    } else {
+        Flight::json(['error' => 'Insert failed: ' . $stmt->error], 500);
     }
 });
 
