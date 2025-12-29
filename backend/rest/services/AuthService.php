@@ -16,13 +16,29 @@ class AuthService {
     }
 
     public function register($entity) {
-        if (empty($entity['email']) || empty($entity['password'])) {
-            return ['success' => false, 'error' => 'Email and password are required.'];
+        if (empty($entity['username']) || empty($entity['email']) || empty($entity['password']) || empty($entity['dob'])) {
+            return ['success' => false, 'error' => 'Username, email, password and date of birth are required.'];
+        }
+
+        if (!filter_var($entity['email'], FILTER_VALIDATE_EMAIL)) {
+            return ['success' => false, 'error' => 'Invalid email format.'];
+        }
+
+        $dob = new DateTime($entity['dob']);
+        $today = new DateTime();
+        $age = $today->diff($dob)->y;
+        if ($age < 18) {
+            return ['success' => false, 'error' => 'You must be at least 18 years old.'];
         }
 
         $email_exists = $this->authDao->get_user_by_email($entity['email']);
         if ($email_exists) {
             return ['success' => false, 'error' => 'Email already registered.'];
+        }
+
+        $username_exists = $this->authDao->get_user_by_username($entity['username']);
+        if ($username_exists) {
+            return ['success' => false, 'error' => 'Username already taken.'];
         }
 
         $entity['password'] = password_hash($entity['password'], PASSWORD_BCRYPT);
@@ -33,16 +49,39 @@ class AuthService {
             return ['success' => false, 'error' => 'Registration failed.'];
         }
 
-        unset($created['password']);
+        $userId = $created['user_id'];
+        $username = $created['username'];
+        $email = $created['email'];
+        $role = $created['role'] ?? 'user';
 
-        $userData = [
-            'id' => $created['id'] ?? null,
-            'email' => $created['email'],
-            'username' => $created['name'] ?? $created['username'] ?? $created['email'],
-            'role' => $created['role'] ?? 'user'
+        $jwt_payload = [
+            'user' => [
+                'user_id' => $userId,
+                'username' => $username,
+                'email' => $email,
+                'role' => $role
+            ],
+            'iat' => time(),
+            'exp' => time() + (60 * 60 * 24)
         ];
 
-        return ['success' => true, 'data' => $userData];
+        $token = JWT::encode(
+            $jwt_payload,
+            Config::JWT_SECRET(),
+            'HS256'
+        );
+
+        return [
+            'success' => true, 
+            'data' => [
+                'token' => $token,
+                'id' => $userId,
+                'user_id' => $userId,
+                'email' => $email,
+                'username' => $username,
+                'role' => $role
+            ]
+        ];
     }
 
     public function login($entity) {
@@ -53,14 +92,10 @@ class AuthService {
         $user = $this->authDao->get_user_by_email($entity['email']);
         
         if (!$user || !password_verify($entity['password'], $user['password'])) {
-            return ['success' => false, 'error' => 'Invalid username or password.'];
+            return ['success' => false, 'error' => 'Invalid email or password.'];
         }
 
         unset($user['password']);
-
-        if (!isset($user['username']) && isset($user['name'])) {
-            $user['username'] = $user['name'];
-        }
 
         $userId = $user['user_id'];
         $username = $user['username'] ?? $user['email'];
@@ -89,6 +124,7 @@ class AuthService {
             'data' => [
                 'token' => $token,
                 'id' => $userId,
+                'user_id' => $userId,
                 'email' => $email,
                 'username' => $username,
                 'role' => $role
